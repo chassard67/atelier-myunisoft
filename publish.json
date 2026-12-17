@@ -2,10 +2,10 @@
   "minExtensionVersion": "1.1.0",
   "licenceRequired": true,
   "release": {
-    "version": "1.4.7",
+    "version": "1.4.8",
     "date": "2026-12-17",
     "notes": [
-      "Consultation Premium : en changeant d'onglet (société), le panneau reste ouvert et recharge les comptes du nouveau dossier (au lieu de se fermer)."
+      "Consultation Premium : en changeant de société, la liste des comptes n'affiche plus brièvement les soldes du dossier précédent."
     ]
   },
   "defaultMatches": [

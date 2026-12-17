@@ -1,8 +1,11 @@
 // ==UserScript==
 // @name         MyUnisoft - Consultation Premium (page de consultation de compte maison)
 // @namespace    https://nicolas.chassard/myunisoft
-// @version      2.26-ext
-// @description  v2.26 (2026-12-17, demandé par Nicolas) : en changeant d'onglet (société), la Consultation Premium ne
+// @version      2.27-ext
+// @description  v2.27 (2026-12-17, bug remonté par Nicolas) : en changeant d'onglet (société), la liste des comptes
+//               pouvait afficher encore un instant les soldes du dossier précédent (ex. un C/C associé à -64 911,66 au
+//               lieu de -39 911,66) : S.accAll est désormais vidée au tout début du rechargement, avant loadAllAccounts().
+//               v2.26 (2026-12-17, demandé par Nicolas) : en changeant d'onglet (société), la Consultation Premium ne
 //               se ferme plus — elle reste ouverte et recharge les comptes du nouveau dossier (dernier compte mémorisé
 //               pour CE dossier), pour comparer les comptes d'une société à l'autre. Elle ne se ferme que si on quitte
 //               tout dossier (Accueil).
@@ -2713,6 +2716,11 @@
     S.start = per.start; S.end = per.end;
     S.monthly = 0; S.accCom = null;
     S.acc = ''; S.accLabel = ''; S.lines = []; S.sel = new Set(); S.accMode = ''; S.accList = null; S.sideAcc = null; S.accIdx = -1;
+    // (v2.27) Vider la liste des comptes AVANT le rechargement : sinon, en changeant de société
+    // (panneau gardé ouvert depuis v2.26), la liste affichait encore brièvement les soldes du
+    // dossier précédent (ex. solde d'un C/C associé d'une autre société) le temps que
+    // loadAllAccounts() reconstruise S.accAll pour le nouveau dossier.
+    S.accAll = [];
     // (v2.25) Sécurité : si on a changé de dossier depuis la dernière ouverture, on purge les
     // caches de lignes pour ne jamais réafficher les données du dossier précédent.
     if (S.lastSoc !== societyId()) { S.sideCache = {}; S.accCache = {}; S.lastSoc = societyId(); }
