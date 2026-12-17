@@ -1,8 +1,12 @@
 // ==UserScript==
 // @name         MyUnisoft - Consultation Premium (page de consultation de compte maison)
 // @namespace    https://nicolas.chassard/myunisoft
-// @version      2.24-ext
-// @description  v2.24 (2026-11-17, demandé par Nicolas) : la liste « Filtre de comptes » n'est plus un <select> natif
+// @version      2.25-ext
+// @description  v2.25 (2026-12-17, bug remonté par Nicolas) : avec deux dossiers ouverts sur le même exercice, la
+//               Consultation Premium du 2e dossier affichait les lignes du 1er (clé de cache sideCache/accCache = période
+//               seule, sans l'id du dossier). La clé inclut désormais le society-id, et les caches de lignes sont purgés
+//               à l'ouverture si le dossier a changé. La liste des comptes/soldes était déjà correcte (re-fetch par dossier).
+//               v2.24 (2026-11-17, demandé par Nicolas) : la liste « Filtre de comptes » n'est plus un <select> natif
 //               (qui ajoutait un ascenseur dès qu'il y avait beaucoup d'options) mais une liste déroulante maison qui
 //               affiche toutes les options sans scroll, groupées Fournisseurs / Clients / Comptes généraux.
 //               v2.23 (2026-11-17, demandé par Nicolas) : 4 nouveaux filtres de comptes — « Fourn. comptes mouvementés
@@ -561,12 +565,16 @@
     lett: 'all', fil: { date: '', jnl: '', lett: '', lib: '', deb: '', cre: '', solde: '', ms: '', cpttc: '', cpht: '', cptva: '', piece: '', ech: '', com: '', who: '' }, modeFilKeys: null,
     sortK: 'date', sortD: 1, sel: new Set(), active: 0,
     amtOp: '=', amtVal: '', amtTol: '0', qText: '',
-    ddOpen: false, ddIdx: 0, ddQ: '', accMode: '', accList: null, accIdx: -1, accAll: [], sideCache: {}, accCache: {}, shown: [],
+    ddOpen: false, ddIdx: 0, ddQ: '', accMode: '', accList: null, accIdx: -1, accAll: [], sideCache: {}, accCache: {}, shown: [], lastSoc: '',
   };
   const apiLog = [];
   let lastRaw = null;
 
-  function periodKey() { return S.start + '|' + S.end; }
+  // (v2.25) La clé de cache DOIT inclure l'id du dossier (society-id) : deux dossiers
+  // ouverts sur le même exercice partageaient sinon les mêmes clés sideCache/accCache,
+  // et les lignes du 1er dossier étaient resservies dans le 2e (bug vécu : la liste des
+  // comptes/soldes était correcte car re-fetchée avec idEtablissement, mais pas les lignes).
+  function periodKey() { return societyId() + '|' + S.start + '|' + S.end; }
   function toast(msg) {
     const t = document.createElement('div');
     t.textContent = msg;
@@ -2700,6 +2708,9 @@
     S.start = per.start; S.end = per.end;
     S.monthly = 0; S.accCom = null;
     S.acc = ''; S.accLabel = ''; S.lines = []; S.sel = new Set(); S.accMode = ''; S.accList = null; S.sideAcc = null; S.accIdx = -1;
+    // (v2.25) Sécurité : si on a changé de dossier depuis la dernière ouverture, on purge les
+    // caches de lignes pour ne jamais réafficher les données du dossier précédent.
+    if (S.lastSoc !== societyId()) { S.sideCache = {}; S.accCache = {}; S.lastSoc = societyId(); }
     showPanel();
     loadExercisesLabeled().then(renderCpTimeline);
     await loadAllAccounts();
