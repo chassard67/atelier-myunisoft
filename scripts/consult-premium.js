@@ -1,8 +1,12 @@
 // ==UserScript==
 // @name         MyUnisoft - Consultation Premium (page de consultation de compte maison)
 // @namespace    https://nicolas.chassard/myunisoft
-// @version      2.25-ext
-// @description  v2.25 (2026-12-17, bug remonté par Nicolas) : avec deux dossiers ouverts sur le même exercice, la
+// @version      2.26-ext
+// @description  v2.26 (2026-12-17, demandé par Nicolas) : en changeant d'onglet (société), la Consultation Premium ne
+//               se ferme plus — elle reste ouverte et recharge les comptes du nouveau dossier (dernier compte mémorisé
+//               pour CE dossier), pour comparer les comptes d'une société à l'autre. Elle ne se ferme que si on quitte
+//               tout dossier (Accueil).
+//               v2.25 (2026-12-17, bug remonté par Nicolas) : avec deux dossiers ouverts sur le même exercice, la
 //               Consultation Premium du 2e dossier affichait les lignes du 1er (clé de cache sideCache/accCache = période
 //               seule, sans l'id du dossier). La clé inclut désormais le society-id, et les caches de lignes sont purgés
 //               à l'ouverture si le dossier a changé. La liste des comptes/soldes était déjà correcte (re-fetch par dossier).
@@ -565,7 +569,7 @@
     lett: 'all', fil: { date: '', jnl: '', lett: '', lib: '', deb: '', cre: '', solde: '', ms: '', cpttc: '', cpht: '', cptva: '', piece: '', ech: '', com: '', who: '' }, modeFilKeys: null,
     sortK: 'date', sortD: 1, sel: new Set(), active: 0,
     amtOp: '=', amtVal: '', amtTol: '0', qText: '',
-    ddOpen: false, ddIdx: 0, ddQ: '', accMode: '', accList: null, accIdx: -1, accAll: [], sideCache: {}, accCache: {}, shown: [], lastSoc: '',
+    ddOpen: false, ddIdx: 0, ddQ: '', accMode: '', accList: null, accIdx: -1, accAll: [], sideCache: {}, accCache: {}, shown: [], lastSoc: '', soc: '',
   };
   const apiLog = [];
   let lastRaw = null;
@@ -1845,6 +1849,7 @@
       '<div style="margin:-4px 20px 10px;font-size:12px;color:#5b6b85;display:flex;gap:18px;flex-wrap:wrap"><span><b style="font-family:' + MONO + ';color:#1b4f9c">F12</b> lettrage</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Double-clic / Entrée</b> ouvre l\'écriture</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Inser</b> joindre une pièce</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Espace</b> sélectionner</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Ctrl+A</b> tout sélectionner</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Ctrl+←/→</b> compte précédent / suivant</span><span><b style="font-family:' + MONO + ';color:#1b4f9c">Échap</b> fermer</span></div>';
     document.body.appendChild(p);
     S.path = location.pathname;
+    S.soc = societyId();
     placePanel(p);
 
     // valeurs initiales
@@ -2777,7 +2782,17 @@
     const p = document.getElementById(PANEL_ID);
     if (p) {
       if (p.style.display === 'none') return;
-      if (S.path && location.pathname !== S.path) { closePanel(); return; }
+      // (v2.26) Navigation entre onglets : au lieu de fermer le panneau, on le garde ouvert.
+      // - Hors dossier (Accueil / pas d'onglet) : on ferme (le panneau n'a pas de sens).
+      // - Changement de société : on recharge les comptes du nouveau dossier (dernier compte
+      //   mémorisé pour CE dossier), pour pouvoir comparer les comptes d'une société à l'autre.
+      // - Même dossier, autre écran : on garde ouvert, on met juste S.path à jour.
+      if (S.path && location.pathname !== S.path) {
+        const newSoc = societyId();
+        if (!dossierOpen() || !newSoc) { closePanel(); return; }
+        if (newSoc !== S.soc) { S.soc = newSoc; S.path = location.pathname; openPremium(); return; }
+        S.path = location.pathname;
+      }
       placePanel(p);
     }
   }

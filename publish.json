@@ -2,10 +2,10 @@
   "minExtensionVersion": "1.1.0",
   "licenceRequired": true,
   "release": {
-    "version": "1.4.6",
+    "version": "1.4.7",
     "date": "2026-12-17",
     "notes": [
-      "Consultation Premium : correction d'un bug où, avec deux dossiers ouverts sur le même exercice, le 2e dossier affichait les écritures du 1er."
+      "Consultation Premium : en changeant d'onglet (société), le panneau reste ouvert et recharge les comptes du nouveau dossier (au lieu de se fermer)."
     ]
   },
   "defaultMatches": [
